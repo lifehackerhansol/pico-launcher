@@ -112,7 +112,9 @@ CFLAGS		+= -std=gnu17 $(WARNFLAGS) $(DEFINES) $(INCLUDEFLAGS) \
 		   $(ARCH) -g -O2 -ffunction-sections -fdata-sections \
 		   -fno-devirtualize-speculatively \
 		   -Werror=return-type \
-		   -specs=$(SPECS)
+		   -specs=$(SPECS) \
+		   -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
+		   -Wl,--wrap=memalign -Wl,--wrap=free
 
 CXXFLAGS	+= -std=gnu++23 $(WARNFLAGS) $(DEFINES) $(INCLUDEFLAGS) \
 		   $(ARCH) -g -O2 -ffunction-sections -fdata-sections \
@@ -121,7 +123,9 @@ CXXFLAGS	+= -std=gnu++23 $(WARNFLAGS) $(DEFINES) $(INCLUDEFLAGS) \
 		   -Werror=return-type \
            -fno-threadsafe-statics \
            -Wno-volatile -Wsuggest-override -Werror=suggest-override \
-		   -specs=$(SPECS)
+		   -specs=$(SPECS) \
+		   -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
+		   -Wl,--wrap=memalign -Wl,--wrap=free
 
 LDFLAGS		:= $(ARCH) $(LIBDIRSFLAGS) -Wl,-Map,$(MAP),--gc-sections,--use-blx $(DEFINES) \
 		   -Wl,--start-group $(LIBS) -Wl,--end-group -specs=$(SPECS)

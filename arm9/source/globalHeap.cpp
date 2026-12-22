@@ -1,4 +1,5 @@
 #include "common.h"
+#include <malloc.h>
 #include <string.h>
 #include <nds/system.h>
 #include <libtwl/rtos/rtosMutex.h>
@@ -8,7 +9,7 @@
 static tlsf_t sHeap;
 static rtos_mutex_t sHeapMutex;
 
-extern "C" void* malloc(size_t size)
+extern "C" void* __wrap_malloc(size_t size)
 {
     void* result;
     rtos_lockMutex(&sHeapMutex);
@@ -24,7 +25,7 @@ extern "C" void* _malloc_r(struct _reent *, size_t size)
     return malloc(size);
 }
 
-extern "C" void free(void* ptr)
+extern "C" void __wrap_free(void* ptr)
 {
     rtos_lockMutex(&sHeapMutex);
     {
@@ -38,7 +39,7 @@ extern "C" void _free_r(struct _reent *, void* ptr)
     free(ptr);
 }
 
-extern "C" void* realloc(void* ptr, size_t size)
+extern "C" void* __wrap_realloc(void* ptr, size_t size)
 {
     void* result;
     rtos_lockMutex(&sHeapMutex);
@@ -49,7 +50,7 @@ extern "C" void* realloc(void* ptr, size_t size)
     return result;
 }
 
-extern "C" void* memalign(size_t alignment, size_t size)
+extern "C" void* __wrap_memalign(size_t alignment, size_t size)
 {
     void* result;
     rtos_lockMutex(&sHeapMutex);
@@ -60,7 +61,7 @@ extern "C" void* memalign(size_t alignment, size_t size)
     return result;
 }
 
-extern "C" void* calloc(size_t num, size_t size)
+extern "C" void* __wrap_calloc(size_t num, size_t size)
 {
     void* result = malloc(num * size);
     if (result)
