@@ -25,9 +25,13 @@ ASSERT((__iwram_reserved_size & 3) == 0, "__iwram_reserved_size must be a multip
 PROVIDE(__svc_stack_size = 0x100);
 ASSERT((__svc_stack_size & 3) == 0, "__svc_stack_size must be a multiple of 4");
 
-/* ARM interrupt handler stack size. */
+/* ARM interrupt handler stack size. Used by the system IRQ dispatcher. */
 PROVIDE(__irq_stack_size = 0x100);
 ASSERT((__irq_stack_size & 3) == 0, "__irq_stack_size must be a multiple of 4");
+
+/* ARM user IRQ stack size. Used in user IRQ Handlers. */
+PROVIDE(__irq_user_stack_size = 2048);
+ASSERT((__irq_user_stack_size & 3) == 0, "__irq_user_stack_size must be a multiple of 4");
 
 PHDRS {
     crt0  PT_LOAD FLAGS(7);
@@ -47,7 +51,8 @@ __iwram_start	=	ORIGIN(iwram);
 __iwram_top	=	ORIGIN(iwram) + LENGTH(iwram);
 
 __sp_irq	=	__iwram_top - __iwram_reserved_size;
-__sp_svc	=	__sp_irq - __irq_stack_size;
+__sp_irq_user	=	__sp_irq - __irq_stack_size;
+__sp_svc	=	__sp_irq_user - __irq_user_stack_size;
 __sp_usr	=	__sp_svc - __svc_stack_size;
 
 __irq_flags	=	0x04000000 - 8;
@@ -97,7 +102,7 @@ SECTIONS
         *.twl*(.noinit)
         *.twl*(.noinit.*)
         *.twl*(.gnu.linkonce.n.*)
-        . = ALIGN(4);    /* REQUIRED. LD is flaky without it. */
+        . = ALIGN(4);
         __twl_noinit_end__ = ABSOLUTE(.);
         __twl_end__ = ABSOLUTE(.);
     } >twl_iwram :NONE
@@ -105,7 +110,7 @@ SECTIONS
     .crt0	:
     {
         KEEP (*(.crt0))
-        . = ALIGN(4);  /* REQUIRED. LD is flaky without it. */
+        . = ALIGN(4);
     } >ewram :crt0
 
     .text :
@@ -119,7 +124,7 @@ SECTIONS
         /* .gnu.warning sections are handled specially by elf32.em.  */
         *(.gnu.warning)
         *(.glue_7t) *(.glue_7) *(.v4_bx)
-        . = ALIGN(4);  /* REQUIRED. LD is flaky without it. */
+        . = ALIGN(4);
     } >iwram AT>ewram :arm7
 
     .fini           :
@@ -135,7 +140,7 @@ SECTIONS
         *(.rodata.*)
         *(.gnu.linkonce.r*)
         SORT(CONSTRUCTORS)
-        . = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
+        . = ALIGN(4);
     } >iwram AT>ewram
 
     .ARM.extab   : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >iwram AT>ewram
@@ -144,7 +149,7 @@ SECTIONS
         __exidx_start = .;
         *(.ARM.exidx* .gnu.linkonce.armexidx.*)
         __exidx_end = .;
-     } >iwram AT>ewram
+    } >iwram AT>ewram
 
     /* Ensure the __preinit_array_start label is properly aligned.  We
        could instead move the label definition inside the section, but
@@ -260,7 +265,7 @@ SECTIONS
         *(.gnu.linkonce.b*)
         *(.bss*)
         *(COMMON)
-        . = ALIGN(4);    /* REQUIRED. LD is flaky without it. */
+        . = ALIGN(4);
         __bss_end__ = ABSOLUTE(.);
     } >iwram
 
@@ -268,7 +273,7 @@ SECTIONS
     {
         __noinit_start = ABSOLUTE(.);
         *(.noinit .noinit.* .gnu.linkonce.n.*)
-        . = ALIGN(4);    /* REQUIRED. LD is flaky without it. */
+        . = ALIGN(4);
         __noinit_end = ABSOLUTE(.);
     } >iwram
 
@@ -277,12 +282,27 @@ SECTIONS
     {
         __tls_start = ABSOLUTE(.);
         . = . + __tdata_size + __tbss_size;
+        . = ALIGN(4);
          __tls_end = ABSOLUTE(.);
-        __end__ = ABSOLUTE(.);
     } >iwram
 
     __tls_size = __tls_end - __tls_start;
-    
+
+    .tls_extra_threads ALIGN(4) (NOLOAD) :
+    {
+        __tls_sleep_start = ABSOLUTE(.);
+        . = . + __tls_size;
+        __tls_sleep_end = ABSOLUTE(.);
+        . = ALIGN(4);
+
+        __tls_fifo_start = ABSOLUTE(.);
+        . = . + __tls_size;
+        __tls_fifo_end = ABSOLUTE(.);
+        . = ALIGN(4);
+
+        __end__ = ABSOLUTE(.);
+    } >iwram
+
     HIDDEN(__arm7_size__ = __arm7_end__ - __arm7_start__);
     HIDDEN(__arm7i_size__ = __arm7i_end__ - __arm7i_start__);
     HIDDEN(__bss_size__ = __bss_end__ - __bss_start__);
